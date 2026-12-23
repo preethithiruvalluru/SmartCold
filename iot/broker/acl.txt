@@ -1,0 +1,18 @@
+# Who may use which topic.
+
+# The backend reads what all devices send, and sends settings and commands.
+user smartcold_backend
+topic read smartcold/+/telemetry
+topic read smartcold/+/event
+topic read smartcold/+/status
+topic read smartcold/+/config/ack
+topic write smartcold/+/config
+topic write smartcold/+/command
+
+# A device logs in with its device ID (%u), so it can use only its own topics.
+pattern write smartcold/%u/telemetry
+pattern write smartcold/%u/event
+pattern write smartcold/%u/status
+pattern write smartcold/%u/config/ack
+pattern read smartcold/%u/config
+pattern read smartcold/%u/command

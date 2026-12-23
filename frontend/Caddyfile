@@ -1,0 +1,23 @@
+# Web server for the online version. With a domain name it gets a free HTTPS certificate by itself.
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy backend:8081
+	}
+
+	handle {
+		root * /srv
+		# File names in /assets change with their content, so the browser may keep them
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		# Other addresses such as /alerts are pages of the React app
+		try_files {path} /index.html
+		file_server
+	}
+}

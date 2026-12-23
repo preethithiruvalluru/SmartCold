@@ -1,0 +1,9 @@
+# Windows scripts need Windows line ends, Linux scripts need Linux line ends
+* text=auto
+*.cmd text eol=crlf
+*.sh text eol=lf
+*.py text eol=lf
+*.sql text eol=lf
+Dockerfile text eol=lf
+Caddyfile text eol=lf
+*.conf text eol=lf

@@ -1,0 +1,22 @@
+# Built files
+target/
+node_modules/
+dist/
+__pycache__/
+
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+secrets.h
+
+# Editors
+.idea/
+.vscode/
+*.iml
+
+# Phase 5: passwords and broker data
+iot/private/
+
+# Phase 6: the trained model is created on each computer (python train_model.py)
+ml-model/model/

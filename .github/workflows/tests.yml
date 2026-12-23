@@ -1,0 +1,62 @@
+# GitHub runs these tests after every push. Results: tab "Actions" on the repository page.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - run: mvn -B -ntp test
+
+  website:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run build
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - run: pip install -r ml-model/requirements.txt
+      - name: Train and test the prediction model
+        working-directory: ml-model
+        run: python train_model.py && python test_ml.py
+      - name: Test the cooling rules
+        working-directory: iot/simulator
+        run: python test_cooling.py
+
+  whole-system:
+    # Starts all containers as on a real server and checks them from the outside
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: deployment } }
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 create_env.py
+      - run: docker compose --profile demo up -d --build --wait --wait-timeout 600 web simulator
+      - run: python3 smoke_test.py http://localhost --demo
+      - name: Restart, and check that nothing is lost
+        run: |
+          docker compose --profile demo restart
+          docker compose --profile demo up -d --wait --wait-timeout 300 web simulator
+          python3 smoke_test.py http://localhost --demo
+      - if: failure()
+        run: docker compose --profile demo ps -a && docker compose --profile demo logs --tail 80

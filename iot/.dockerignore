@@ -1,0 +1,4 @@
+private
+esp32_code/smartcold_esp32/secrets.h
+**/__pycache__
+*.cmd

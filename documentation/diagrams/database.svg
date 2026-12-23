@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 750" width="1500" height="750" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+<rect width="1500" height="750" fill="#ffffff"/>
+<text x="750.0" y="32" font-size="21" fill="#0f2a4a" text-anchor="middle" font-weight="600">SmartCold: Table Relationships</text>
+<rect x="30" y="70" width="220" height="125" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="30" y="70" width="220" height="28" rx="6" fill="#0f2a4a"/>
+<text x="140.0" y="89" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">users</text>
+<text x="42" y="117" font-size="12.5" fill="#0f2a4a" text-anchor="start">PK id</text>
+<text x="42" y="135" font-size="12.5" fill="#0f2a4a" text-anchor="start">email (unique), password_hash</text>
+<text x="42" y="153" font-size="12.5" fill="#0f2a4a" text-anchor="start">role</text>
+<text x="42" y="171" font-size="12.5" fill="#0f2a4a" text-anchor="start">status</text>
+<rect x="330" y="70" width="220" height="125" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="330" y="70" width="220" height="28" rx="6" fill="#0f2a4a"/>
+<text x="440.0" y="89" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">products</text>
+<text x="342" y="117" font-size="12.5" fill="#0f2a4a" text-anchor="start">PK id</text>
+<text x="342" y="135" font-size="12.5" fill="#0f2a4a" text-anchor="start">name, category</text>
+<text x="342" y="153" font-size="12.5" fill="#0f2a4a" text-anchor="start">min, max, target temperature</text>
+<text x="342" y="171" font-size="12.5" fill="#0f2a4a" text-anchor="start">humidity limits</text>
+<rect x="640" y="70" width="220" height="125" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="640" y="70" width="220" height="28" rx="6" fill="#0f2a4a"/>
+<text x="750.0" y="89" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">storage_units</text>
+<text x="652" y="117" font-size="12.5" fill="#0f2a4a" text-anchor="start">PK id</text>
+<text x="652" y="135" font-size="12.5" fill="#0f2a4a" text-anchor="start">code, unit_type</text>
+<text x="652" y="153" font-size="12.5" fill="#0f2a4a" text-anchor="start">limits and cooling ON/OFF points</text>
+<text x="652" y="171" font-size="12.5" fill="#0f2a4a" text-anchor="start">control_mode, config_version</text>
+<rect x="950" y="70" width="220" height="125" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="950" y="70" width="220" height="28" rx="6" fill="#0f2a4a"/>
+<text x="1060.0" y="89" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">devices</text>
+<text x="962" y="117" font-size="12.5" fill="#0f2a4a" text-anchor="start">PK id</text>
+<text x="962" y="135" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK storage_unit_id</text>
+<text x="962" y="153" font-size="12.5" fill="#0f2a4a" text-anchor="start">device_uid (unique)</text>
+<text x="962" y="171" font-size="12.5" fill="#0f2a4a" text-anchor="start">source_type</text>
+<rect x="1250" y="70" width="220" height="125" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="1250" y="70" width="220" height="28" rx="6" fill="#0f2a4a"/>
+<text x="1360.0" y="89" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">device_status</text>
+<text x="1262" y="117" font-size="12.5" fill="#0f2a4a" text-anchor="start">PK id</text>
+<text x="1262" y="135" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK device_id (unique)</text>
+<text x="1262" y="153" font-size="12.5" fill="#0f2a4a" text-anchor="start">connectivity, last_seen_at</text>
+<text x="1262" y="171" font-size="12.5" fill="#0f2a4a" text-anchor="start">power, door, cooling</text>
+<rect x="30" y="290" width="220" height="125" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="30" y="290" width="220" height="28" rx="6" fill="#0f2a4a"/>
+<text x="140.0" y="309" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">user_assignments</text>
+<text x="42" y="337" font-size="12.5" fill="#0f2a4a" text-anchor="start">PK id</text>
+<text x="42" y="355" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK user_id</text>
+<text x="42" y="373" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK storage_unit_id (or)</text>
+<text x="42" y="391" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK shipment_id</text>
+<rect x="330" y="290" width="220" height="140" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="330" y="290" width="220" height="28" rx="6" fill="#0f2a4a"/>
+<text x="440.0" y="309" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">shipments</text>
+<text x="342" y="337" font-size="12.5" fill="#0f2a4a" text-anchor="start">PK id</text>
+<text x="342" y="355" font-size="12.5" fill="#0f2a4a" text-anchor="start">shipment_code (unique)</text>
+<text x="342" y="373" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK product_id</text>
+<text x="342" y="391" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK storage_unit_id</text>
+<text x="342" y="409" font-size="12.5" fill="#0f2a4a" text-anchor="start">status, start and end</text>
+<rect x="640" y="290" width="220" height="140" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="640" y="290" width="220" height="28" rx="6" fill="#0f2a4a"/>
+<text x="750.0" y="309" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">alerts</text>
+<text x="652" y="337" font-size="12.5" fill="#0f2a4a" text-anchor="start">PK id</text>
+<text x="652" y="355" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK storage_unit_id</text>
+<text x="652" y="373" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK shipment_id</text>
+<text x="652" y="391" font-size="12.5" fill="#0f2a4a" text-anchor="start">type, severity, status</text>
+<text x="652" y="409" font-size="12.5" fill="#0f2a4a" text-anchor="start">description, action</text>
+<rect x="950" y="290" width="220" height="125" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="950" y="290" width="220" height="28" rx="6" fill="#0f2a4a"/>
+<text x="1060.0" y="309" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">sensors</text>
+<text x="962" y="337" font-size="12.5" fill="#0f2a4a" text-anchor="start">PK id</text>
+<text x="962" y="355" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK device_id</text>
+<text x="962" y="373" font-size="12.5" fill="#0f2a4a" text-anchor="start">sensor_type, model</text>
+<text x="962" y="391" font-size="12.5" fill="#0f2a4a" text-anchor="start">status</text>
+<rect x="30" y="530" width="220" height="125" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="30" y="530" width="220" height="28" rx="6" fill="#0f2a4a"/>
+<text x="140.0" y="549" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">chat_history</text>
+<text x="42" y="577" font-size="12.5" fill="#0f2a4a" text-anchor="start">PK id</text>
+<text x="42" y="595" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK user_id</text>
+<text x="42" y="613" font-size="12.5" fill="#0f2a4a" text-anchor="start">conversation_id</text>
+<text x="42" y="631" font-size="12.5" fill="#0f2a4a" text-anchor="start">sender, mode, message</text>
+<rect x="330" y="530" width="220" height="125" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="330" y="530" width="220" height="28" rx="6" fill="#0f2a4a"/>
+<text x="440.0" y="549" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">spoilage_predictions</text>
+<text x="342" y="577" font-size="12.5" fill="#0f2a4a" text-anchor="start">PK id</text>
+<text x="342" y="595" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK shipment_id</text>
+<text x="342" y="613" font-size="12.5" fill="#0f2a4a" text-anchor="start">risk_level, risk_score</text>
+<text x="342" y="631" font-size="12.5" fill="#0f2a4a" text-anchor="start">explanation, model_version</text>
+<rect x="640" y="520" width="530" height="180" rx="10" fill="#fff7e6" stroke="#b45309" stroke-width="1.5"/>
+<text x="905" y="542" font-size="13.5" fill="#0f2a4a" text-anchor="middle" font-weight="600">Time-series tables (each row: unit, shipment, time)</text>
+<rect x="655" y="555" width="245" height="62" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="655" y="555" width="245" height="28" rx="6" fill="#0f2a4a"/>
+<text x="777.5" y="574" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">temperature_readings</text>
+<text x="667" y="602" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK sensor_id, temperature_c</text>
+<rect x="910" y="555" width="245" height="62" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="910" y="555" width="245" height="28" rx="6" fill="#0f2a4a"/>
+<text x="1032.5" y="574" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">humidity_readings</text>
+<text x="922" y="602" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK sensor_id, humidity_pct</text>
+<rect x="655" y="627" width="245" height="62" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="655" y="627" width="245" height="28" rx="6" fill="#0f2a4a"/>
+<text x="777.5" y="646" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">gps_locations</text>
+<text x="667" y="674" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK sensor_id, latitude, longitude</text>
+<rect x="910" y="627" width="245" height="62" rx="6" fill="#e8f2fc" stroke="#2563a8" stroke-width="1.5"/>
+<rect x="910" y="627" width="245" height="28" rx="6" fill="#0f2a4a"/>
+<text x="1032.5" y="646" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">cooling_logs</text>
+<text x="922" y="674" font-size="12.5" fill="#0f2a4a" text-anchor="start">FK device_id, ON / OFF, reason</text>
+<path d="M140 195 L140 290" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M30 110 L14 110 L14 570 L30 570" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M700 70 L700 52 L280 52 L280 325 L250 325" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M330 360 L250 360" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M440 195 L440 290" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M640 150 L595 150 L595 325 L550 325" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M440 430 L440 530" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M750 195 L750 290" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M550 370 L640 370" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M860 130 L950 130" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1170 130 L1250 130" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1060 195 L1060 290" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1060 415 L1060 520" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M860 175 L905 175 L905 520" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M520 430 L520 475 L615 475 L615 590 L640 590" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1170 175 L1205 175 L1205 658 L1155 658" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="30" y="732" font-size="13" fill="#475569" text-anchor="start">Arrows point from the 'one' side to the 'many' side (units to devices and devices to status are one to one). PK = primary key, FK = foreign key.</text>
+</svg>

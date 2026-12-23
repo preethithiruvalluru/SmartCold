@@ -1,0 +1,99 @@
+"""Checks a running SmartCold system from the outside, like a visitor.
+
+  python3 smoke_test.py                                   http://localhost
+  python3 smoke_test.py https://smartcold.duckdns.org
+  python3 smoke_test.py http://localhost --demo           also waits for values of the simulated devices
+
+It uses the DEMO_PASSWORD from .env, or asks for the password of admin@smartcold.example.
+"""
+import getpass
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+SITE = (args[0] if args else "http://localhost").rstrip("/")
+ENV = Path(__file__).resolve().parent / ".env"
+failed = 0
+
+
+def call(method, path, body=None, token=None):
+    # A browser sends Origin with every change. The backend must accept its own website.
+    headers = {"Content-Type": "application/json", "Origin": SITE}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(SITE + path, method=method, headers=headers,
+                                     data=None if body is None else json.dumps(body).encode())
+    try:
+        with urllib.request.urlopen(request, timeout=100) as answer:
+            status, text = answer.status, answer.read().decode()
+    except urllib.error.HTTPError as error:
+        status, text = error.code, error.read().decode()
+    try:
+        return status, json.loads(text)
+    except ValueError:
+        return status, text
+
+
+def check(name, good, details=""):
+    global failed
+    failed += not good
+    print(("OK    " if good else "FAIL  ") + name + ("" if good else f"   {str(details)[:300]}"), flush=True)
+
+
+def wait_for(question, seconds=60):
+    """Repeats the question until the answer is true."""
+    end = time.time() + seconds
+    while True:
+        answer = question()
+        if answer or time.time() > end:
+            return answer
+        time.sleep(2)
+
+
+status, page = call("GET", "/")
+check("the website opens", status == 200 and "<div id=\"root\">" in page, status)
+status, page = call("GET", "/alerts")
+check("a page address opens directly", status == 200 and "<div id=\"root\">" in page, status)
+wait_for(lambda: call("GET", "/api/health")[1].get("mqtt") == "CONNECTED")
+status, health = call("GET", "/api/health")
+check("database works", health["database"] == "UP", health)
+check("MQTT broker works", health["mqtt"] == "CONNECTED", health)
+check("no data without login", call("GET", "/api/dashboard")[0] == 401)
+
+password = None
+if ENV.exists():
+    password = next((line.split("=", 1)[1].strip() for line in ENV.read_text(encoding="utf-8").splitlines()
+                     if line.startswith("DEMO_PASSWORD=")), None)
+password = password or getpass.getpass("Password of admin@smartcold.example: ")
+login = {"email": "admin@smartcold.example", "password": password}
+status, answer = call("POST", "/api/auth/login", login)
+check("login works", status == 200, answer)
+if status != 200:
+    sys.exit(1)
+token = answer["token"]
+status, units = call("GET", "/api/storage-units", token=token)
+check("storage units are visible", status == 200 and len(units) >= 1, units)
+
+status, shipments = call("GET", "/api/shipments", token=token)
+active = [s for s in shipments if s["status"] in ("IN_TRANSIT", "IN_STORAGE")]
+if active:
+    status, prediction = call("POST", f"/api/shipments/{active[0]['id']}/predictions", token=token)
+    check("the prediction model answers", status == 201 and prediction["riskLevel"] in ("LOW", "MEDIUM", "HIGH"), prediction)
+status, reply = call("POST", "/api/chat", {"mode": "MONITORING", "message": "How are my storage units?"}, token)
+check("the chatbot answers", status == 200 and reply["reply"], reply)
+print("      AI answers: " + ("yes" if status == 200 and reply["fromAi"] else f"no ({reply.get('notice')})"))
+if status == 200:
+    call("DELETE", f"/api/chat/{reply['conversationId']}", token=token)
+
+if "--demo" in sys.argv:
+    def online():
+        return [u for u in call("GET", "/api/storage-units", token=token)[1]
+                if u["connectivity"] == "ONLINE" and u["readingSource"] == "SIMULATED"]
+    check("4 simulated devices send values", wait_for(lambda: len(online()) == 4), online())
+
+print("\nEverything works." if not failed else f"\n{failed} checks failed.")
+sys.exit(1 if failed else 0)
