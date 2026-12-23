@@ -209,6 +209,7 @@ Expected: on **Devices**, `ESP32-001` is online and its values have no mark "Sim
 | The build stops with "Killed" | The server has too little memory. Use 4 GB |
 | "Too many wrong passwords" | Wait 15 minutes |
 | "Access denied" after you changed `.env` | The database keeps its first password. Write the old one back |
+| `failed to bind host port ... address already in use` | Another program uses port 80 or 443. On a server: stop that program. For a test on your own computer: use `HTTP_PORT` and `HTTPS_PORT` in `.env` |
 | Any other problem | Read the last lines of `docker compose logs`. When you show them to somebody, **cover the passwords first** |
 
 ## 6. What was tested, and what was not

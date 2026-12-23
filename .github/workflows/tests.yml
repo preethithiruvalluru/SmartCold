@@ -48,15 +48,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults: { run: { working-directory: deployment } }
+    # Port 443 is already in use on the computers of GitHub
+    env: { HTTP_PORT: 8000, HTTPS_PORT: 8443 }
     steps:
       - uses: actions/checkout@v7
       - run: python3 create_env.py
       - run: docker compose --profile demo up -d --build --wait --wait-timeout 600 web simulator
-      - run: python3 smoke_test.py http://localhost --demo
+      - run: python3 smoke_test.py http://localhost:8000 --demo
       - name: Restart, and check that nothing is lost
         run: |
           docker compose --profile demo restart
           docker compose --profile demo up -d --wait --wait-timeout 300 web simulator
-          python3 smoke_test.py http://localhost --demo
+          python3 smoke_test.py http://localhost:8000 --demo
       - if: failure()
         run: docker compose --profile demo ps -a && docker compose --profile demo logs --tail 80
