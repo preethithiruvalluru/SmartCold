@@ -19,6 +19,7 @@ CALL sc_assert_empty();
 DROP PROCEDURE sc_assert_empty;
 
 -- "Now", rounded down to the minute. Readings cover the 6 hours before it.
+-- (TiDB does not accept a bracket directly after INTERVAL, so the 5 comes first below.)
 SET @now = CAST(DATE_FORMAT(UTC_TIMESTAMP(), '%Y-%m-%d %H:%i:00') AS DATETIME(3));
 
 START TRANSACTION;
@@ -103,7 +104,7 @@ SELECT CONCAT(d.device_uid, '-', LPAD(seq.n, 4, '0')), s.id, u.id, sh.id,
   (u.code = 'TRK-01' AND seq.n >= 63) OR MOD(seq.n, 8) >= 5,
   (u.code = 'TRK-01' AND seq.n BETWEEN 63 AND 65),
   'SAMPLE',
-  @now - INTERVAL (72 - seq.n) * 5 MINUTE
+  @now - INTERVAL 5 * (72 - seq.n) MINUTE
 FROM seq
 JOIN storage_units u ON u.code <> 'BOX-01'
 JOIN devices d ON d.storage_unit_id = u.id
@@ -120,7 +121,7 @@ SELECT CONCAT(d.device_uid, '-', LPAD(seq.n, 4, '0')), s.id, u.id, sh.id,
     ELSE ELT(u.id, 45, 70, 92, 55) + MOD(seq.n, 5) * 0.4
   END,
   'SAMPLE',
-  @now - INTERVAL (72 - seq.n) * 5 MINUTE
+  @now - INTERVAL 5 * (72 - seq.n) MINUTE
 FROM seq
 JOIN storage_units u ON u.code <> 'BOX-01'
 JOIN devices d ON d.storage_unit_id = u.id
@@ -136,7 +137,7 @@ SELECT CONCAT('SIM-002-', LPAD(seq.n, 4, '0')), s.id, 2, 2,
   ROUND(78.486671 + (80.648015 - 78.486671) * 0.7 * seq.n / 72, 6),
   30 + MOD(seq.n, 4) * 3,
   'SAMPLE',
-  @now - INTERVAL (72 - seq.n) * 5 MINUTE
+  @now - INTERVAL 5 * (72 - seq.n) MINUTE
 FROM seq
 JOIN sensors s ON s.device_id = 2 AND s.sensor_type = 'GPS';
 
