@@ -13,7 +13,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 /** Gives the sample users a password of your choice the first time the server starts. */
 @Component
@@ -31,7 +30,6 @@ public class DemoPasswordInitializer implements SmartInitializingSingleton, Appl
 
     /** With SMARTCOLD_DEMO_PASSWORD: runs before the server accepts visitors, so nobody logs in too early. */
     @Override
-    @Transactional
     public void afterSingletonsInstantiated() {
         if (isConfigured()) {
             setPassword(users.findByPasswordHash(NOT_SET), properties.demoPassword());
@@ -40,7 +38,6 @@ public class DemoPasswordInitializer implements SmartInitializingSingleton, Appl
 
     /** Without it: asks in the window. The server is already running and does not wait for the answer. */
     @Override
-    @Transactional
     public void run(ApplicationArguments args) {
         if (isConfigured()) {
             return;
@@ -65,6 +62,7 @@ public class DemoPasswordInitializer implements SmartInitializingSingleton, Appl
         }
         String hash = passwordEncoder.encode(password);
         waiting.forEach(user -> user.setPasswordHash(hash));
+        users.saveAll(waiting);
         log.info("Password set for {} demo users", waiting.size());
     }
 
