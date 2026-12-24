@@ -74,7 +74,12 @@ jobs:
       - name: Prepare a TiDB database with the setup script
         working-directory: deployment
         run: |
-          docker run -d --name tidb --network host pingcap/tidb:v8.5.8
+          # Three parts, like in the real cloud. The tidb container alone only has a simplified storage for tests.
+          docker run -d --name pd --network host pingcap/pd:v8.5.8 --name=pd --data-dir=/data/pd \
+            --client-urls=http://127.0.0.1:2379 --peer-urls=http://127.0.0.1:2380 --initial-cluster=pd=http://127.0.0.1:2380
+          docker run -d --name tikv --network host --restart on-failure:20 --ulimit nofile=1000000:1000000 pingcap/tikv:v8.5.8 \
+            --addr=127.0.0.1:20160 --data-dir=/data/tikv --pd=127.0.0.1:2379
+          docker run -d --name tidb --network host --restart on-failure:20 pingcap/tidb:v8.5.8 --store=tikv --path=127.0.0.1:2379
           for i in $(seq 60); do mysql -h 127.0.0.1 -P 4000 -u root -e "SELECT 1" > /dev/null 2>&1 && break; sleep 2; done
           export CLOUD_DB_ADMIN_PASSWORD=$(openssl rand -hex 16)
           mysql -h 127.0.0.1 -P 4000 -u root -e "CREATE USER 'abc123.root'@'%' IDENTIFIED BY '$CLOUD_DB_ADMIN_PASSWORD'; GRANT ALL PRIVILEGES ON *.* TO 'abc123.root'@'%' WITH GRANT OPTION;"
@@ -97,8 +102,19 @@ jobs:
             -e SMARTCOLD_DB_TIMEOUT_MS=20000 -e SMARTCOLD_DB_POOL_SIZE=5 -e SMARTCOLD_DB_MAX_LIFETIME_MS=300000 backend
           cd frontend && (nohup npx vite preview --port 5199 --strictPort > /tmp/website.log 2>&1 &)
       - run: python3 deployment/smoke_test.py http://localhost:5199 --api http://localhost:10000 --demo
+      - name: The tables and their indexes fit together
+        run: |
+          mysql -h 127.0.0.1 -P 4000 -u root -e "SELECT type, version FROM information_schema.cluster_info"
+          TABLES=$(mysql -h 127.0.0.1 -P 4000 -u root -N -e "SELECT table_name FROM information_schema.tables WHERE table_schema = 'smartcold'")
+          for t in $TABLES; do
+            mysql -h 127.0.0.1 -P 4000 -u root -e "ADMIN CHECK TABLE smartcold.$t"
+            echo "OK    $t"
+          done
       - name: Start time and memory
         if: always()
         run: docker logs backend 2>&1 | grep "Started Smart"; docker stats --no-stream; docker inspect backend predictions --format '{{.Name}} restarts {{.RestartCount}}, out of memory {{.State.OOMKilled}}'
       - if: failure()
-        run: docker logs --tail 80 backend; docker logs --tail 40 predictions; cat /tmp/website.log
+        run: |
+          docker logs backend 2>&1 | grep -E " ERROR | WARN |Caused by" | cut -c1-600 | tail -40
+          for c in backend predictions tidb tikv pd; do echo "=== $c"; docker logs --tail 25 $c 2>&1 | cut -c1-400; done
+          cat /tmp/website.log

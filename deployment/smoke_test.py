@@ -71,6 +71,8 @@ def wait_for(question, seconds=60):
         time.sleep(2)
 
 
+# A website that was started a moment ago may need some seconds
+wait_for(lambda: call("GET", "/")[0] == 200, 30)
 status, page = call("GET", "/")
 check("the website opens", status == 200 and "<div id=\"root\">" in page, status)
 status, page = call("GET", "/alerts")
@@ -119,9 +121,12 @@ if status == 200:
 
 if "--demo" in sys.argv:
     def online():
-        return [u for u in call("GET", "/api/storage-units", token=token)[1]
-                if u["connectivity"] == "ONLINE" and u["readingSource"] == "SIMULATED"]
-    check("4 simulated devices send values", wait_for(lambda: len(online()) == 4), online())
+        status, units = call("GET", "/api/storage-units", token=token)
+        return [u for u in units if u["connectivity"] == "ONLINE" and u["readingSource"] == "SIMULATED"] \
+            if status == 200 else []
+    check("4 simulated devices send values", wait_for(lambda: len(online()) == 4, 120), online())
+    answers = [call("GET", "/api/storage-units", token=token)[0] for _ in range(30)]
+    check("30 questions in a row are answered while new values arrive", set(answers) == {200}, answers)
 
 print("\nEverything works." if not failed else f"\n{failed} checks failed.")
 sys.exit(1 if failed else 0)
