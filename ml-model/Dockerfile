@@ -3,6 +3,9 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
+# One calculation thread: on a big shared machine the program would start one for every processor it sees,
+# and they block each other. Unbuffered: messages appear in the log at once.
+ENV OMP_NUM_THREADS=1 PYTHONUNBUFFERED=1
 # Trains the model, so the image is ready to use
 RUN python train_model.py && python predict.py --check
 RUN useradd --system smartcold
