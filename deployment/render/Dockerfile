@@ -8,7 +8,8 @@
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /build
 COPY backend/pom.xml .
-RUN mvn -B -ntp -q dependency:go-offline
+# The download server sometimes refuses shared computers for a short time (429 Too Many Requests), so we try again
+RUN for i in 1 2 3 4 5; do mvn -B -ntp -q dependency:go-offline && exit 0; echo "Try $i failed"; sleep $((i * 30)); done; exit 1
 COPY backend/src src
 RUN mvn -B -ntp -q -DskipTests package
 
