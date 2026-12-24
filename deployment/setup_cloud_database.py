@@ -150,8 +150,9 @@ def main():
                  f"GRANT SELECT, INSERT, UPDATE, DELETE ON smartcold.* TO '{app_user}'@'%';")
 
     tls = "DISABLED&allowPublicKeyRetrieval=true" if options.no_tls else "VERIFY_IDENTITY"
+    # readOnlyPropagatesToServer: TiDB refuses "SET SESSION TRANSACTION READ ONLY", so the driver must not send it
     settings = (f"SMARTCOLD_DB_URL=jdbc:mysql://{options.host}:{options.port}/smartcold?sslMode={tls}"
-                "&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true\n"
+                "&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&readOnlyPropagatesToServer=false\n"
                 f"SMARTCOLD_DB_USER={app_user}\nSMARTCOLD_DB_PASSWORD={app_password}\n")
     TARGET.unlink(missing_ok=True)
     with os.fdopen(os.open(TARGET, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8",

@@ -8,6 +8,7 @@ import com.smartcold.entity.User;
 import com.smartcold.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class DemoPasswordInitializer implements ApplicationRunner {
+public class DemoPasswordInitializer implements SmartInitializingSingleton, ApplicationRunner {
 
     private static final String NOT_SET = "NOT_SET";
     private static final int MIN_LENGTH = 8;
@@ -28,16 +29,35 @@ public class DemoPasswordInitializer implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final SmartColdProperties properties;
 
+    /** With SMARTCOLD_DEMO_PASSWORD: runs before the server accepts visitors, so nobody logs in too early. */
+    @Override
+    @Transactional
+    public void afterSingletonsInstantiated() {
+        if (isConfigured()) {
+            setPassword(users.findByPasswordHash(NOT_SET), properties.demoPassword());
+        }
+    }
+
+    /** Without it: asks in the window. The server is already running and does not wait for the answer. */
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        List<User> waiting = users.findByPasswordHash(NOT_SET);
-        if (waiting.isEmpty()) {
+        if (isConfigured()) {
             return;
         }
-        String password = properties.demoPassword();
-        if (password == null || password.isBlank()) {
-            password = askTwice(System.console());
+        List<User> waiting = users.findByPasswordHash(NOT_SET);
+        if (!waiting.isEmpty()) {
+            setPassword(waiting, askTwice(System.console()));
+        }
+    }
+
+    private boolean isConfigured() {
+        return properties.demoPassword() != null && !properties.demoPassword().isBlank();
+    }
+
+    private void setPassword(List<User> waiting, String password) {
+        if (waiting.isEmpty()) {
+            return;
         }
         if (!hasGoodLength(password.length())) {
             log.warn("Demo users still have no password. Restart and choose one with 8 to 72 characters.");
