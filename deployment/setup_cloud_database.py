@@ -1,6 +1,7 @@
 """Prepares a MySQL-compatible database in the cloud, for example TiDB Cloud Starter.
 
   python setup_cloud_database.py          asks for everything it needs
+  python setup_cloud_database.py --check  tests the saved account of the backend and copies its password, to paste it in Render
 
 It creates the tables, an account with few rights for the backend, and one of these:
   1  the sample data (4 users, 5 products, 5 storage units ...)
@@ -86,6 +87,22 @@ def data_of_this_computer(user, port, password):
     return "SET FOREIGN_KEY_CHECKS = 0;\nSTART TRANSACTION;\n" + done.stdout.decode("utf-8") + "\nCOMMIT;\n"
 
 
+def check_saved_account():
+    """Logs in like the backend does. Then the password is on the clipboard, but never on the screen."""
+    if not TARGET.exists():
+        sys.exit(f"The file {TARGET} does not exist yet. Run this program without --check first.")
+    saved = dict(line.split("=", 1) for line in TARGET.read_text(encoding="utf-8").splitlines() if "=" in line)
+    address = re.match(r"jdbc:mysql://([^:/]+):(\d+)/", saved["SMARTCOLD_DB_URL"])
+    account = argparse.Namespace(host=address[1], port=int(address[2]), user=saved["SMARTCOLD_DB_USER"], ca=None,
+                                 no_tls="sslMode=DISABLED" in saved["SMARTCOLD_DB_URL"])
+    password = saved["SMARTCOLD_DB_PASSWORD"]
+    users = Database(account, password).run("SELECT COUNT(*) FROM smartcold.users;")
+    print(f"The saved password works. The backend account can read the database ({users} users).")
+    if os.name == "nt":
+        subprocess.run("clip", input=password.encode("ascii"), check=True)
+        print("The password is copied now. In Render, click the value of SMARTCOLD_DB_PASSWORD, press Ctrl+A, then Ctrl+V.")
+
+
 def ask(question, default=None):
     answer = input(f"{question}{f' [{default}]' if default else ''}: ").strip()
     return answer or default or ask(question, default)
@@ -101,8 +118,11 @@ def main():
     parser.add_argument("--local-user", default=APP_USER)
     parser.add_argument("--ca", help="certificate file, if your provider gives you one")
     parser.add_argument("--no-tls", action="store_true", help="only for a test database on this computer")
+    parser.add_argument("--check", action="store_true", help="only test the account saved in .env.render")
     options = parser.parse_args()
 
+    if options.check:
+        return check_saved_account()
     if options.no_tls and options.host not in ("127.0.0.1", "localhost"):
         sys.exit("--no-tls is only allowed for a database on this computer. The internet needs encryption.")
     print("SmartCold: prepare the cloud database\nYou find these values on the page of your provider, button Connect.\n")
@@ -158,7 +178,9 @@ def main():
     with os.fdopen(os.open(TARGET, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8",
                    newline="\n") as file:
         file.write(settings)
-    print("\nReady. Users in the cloud database:", database.run("SELECT COUNT(*) FROM smartcold.users;"))
+    options.user = app_user
+    print("\nReady. Users in the cloud database:",
+          Database(options, app_password).run("SELECT COUNT(*) FROM smartcold.users;"))
     print(f"The three values for Render are in this file:\n  {TARGET}\nNever publish it. "
           "Each run of this program creates a new password for the backend.")
 

@@ -57,6 +57,12 @@ The three values for Render are in this file: ...\deployment\.env.render
 
 Open `deployment\.env.render` with Notepad. You need its three values in the next step. Git ignores this file, so it is never uploaded.
 
+To copy the password without a mistake, run this. It tests the password first and then puts it on the clipboard:
+
+```
+python deployment\setup_cloud_database.py --check
+```
+
 The program never deletes data. If the cloud database already has data, it only creates a new password for the backend. Then you must also change `SMARTCOLD_DB_PASSWORD` in Render.
 
 ## 5. Create the backend on Render
@@ -69,7 +75,7 @@ The program never deletes data. If the cloud database already has data, it only 
 |---|---|
 | `SMARTCOLD_DB_URL` | from `.env.render`, everything after the first `=` |
 | `SMARTCOLD_DB_USER` | from `.env.render` |
-| `SMARTCOLD_DB_PASSWORD` | from `.env.render` |
+| `SMARTCOLD_DB_PASSWORD` | from `.env.render`. Not the password you generated on the TiDB page |
 | `SMARTCOLD_ALLOWED_ORIGINS` | `https://smartcold.vercel.app` |
 
 4. Press **Apply** or **Deploy Blueprint**. The first build takes about 10 to 20 minutes.
@@ -156,7 +162,8 @@ The simulated devices on Render then stop. The ESP32 keeps cooling by itself, al
 | "The SmartCold server does not answer" for more than 10 minutes | Open `https://YOUR-BACKEND.onrender.com/api/health`. No answer: read **Logs** in Render |
 | `/api/health` works, but the website does not | `VITE_API_URL` is missing or wrong, or you did not redeploy Vercel. Or `SMARTCOLD_ALLOWED_ORIGINS` is not exactly the address of the website |
 | Browser console: "blocked by CORS policy" | Correct `SMARTCOLD_ALLOWED_ORIGINS`: with `https://`. Several addresses: separate them with a comma |
-| `"database":"DOWN"`, or `Access denied` in the logs | Compare the three `SMARTCOLD_DB_...` values with `.env.render`. The user name includes the part before the dot |
+| `"database":"DOWN"`, or `Access denied` in the logs | Compare the three `SMARTCOLD_DB_...` values with `.env.render`. The user name includes the part before the dot. For the password run `python deployment\setup_cloud_database.py --check` and paste it again in Render |
+| Render forgot the four values after a cancelled or failed first sync | Open `smartcold-backend` > **Environment** > **Edit** and add them there |
 | Setup program: `certificate verify failed` | Copy the host again. It must be the name, not a number |
 | Render: "Out of memory" | Send the last lines of **Logs** to the person who helps you. Remove passwords first |
 | Login: "Your account is waiting for an Admin" | An Admin must set the user to Active |
