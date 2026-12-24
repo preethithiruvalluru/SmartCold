@@ -21,6 +21,12 @@ public class HealthController {
     private final MqttConnection mqtt;
     private final MlClient ml;
 
+    /** For the hosting platform. A restart does not repair the database, so this one does not look at it. */
+    @GetMapping("/api/live")
+    public Map<String, String> live() {
+        return Map.of("status", "UP");
+    }
+
     @GetMapping("/api/health")
     public ResponseEntity<Map<String, Object>> health() {
         String database;

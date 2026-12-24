@@ -8,4 +8,5 @@ RUN python train_model.py && python predict.py --check
 RUN useradd --system smartcold
 USER smartcold
 EXPOSE 8090
-CMD ["python", "-m", "uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8090"]
+# Hosting platforms such as Render choose the port and tell it in PORT
+CMD ["sh", "-c", "exec python -m uvicorn api:app --host 0.0.0.0 --port ${PORT:-8090}"]

@@ -2,6 +2,10 @@
 
 const TOKEN_KEY = 'smartcold.token';
 
+// Where the backend is. Online: the setting VITE_API_URL, for example https://my-backend.onrender.com
+// Empty: the same address as the website. Then the dev server or Caddy passes /api on to the backend.
+const SERVER = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '').replace(/\/api$/, '');
+
 // sessionStorage keeps the login while this tab is open and forgets it when the tab closes.
 export const getToken = () => sessionStorage.getItem(TOKEN_KEY);
 export const setToken = (token) =>
@@ -12,10 +16,19 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
     this.fieldErrors = fieldErrors;
+    this.unreachable = false;
   }
 }
 
-const OFFLINE = 'Cannot reach the backend. Check that run_backend.cmd is running.';
+/** The answer did not come from our backend, or there was no answer at all. */
+function unreachable(status = 0) {
+  let message = 'The SmartCold server does not answer. After a quiet time it needs a few minutes to start. Please try again soon.';
+  if (import.meta.env.DEV) message = 'Cannot reach the backend. Check that run_backend.cmd is running.';
+  if (navigator.onLine === false) message = 'You have no internet connection.';
+  const error = new ApiError(status, message);
+  error.unreachable = true;
+  return error;
+}
 
 async function request(path, { method = 'GET', body, signal } = {}) {
   const token = getToken();
@@ -25,12 +38,12 @@ async function request(path, { method = 'GET', body, signal } = {}) {
 
   let response;
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(`${SERVER}/api${path}`, {
       method, headers, signal, body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
-    throw new ApiError(0, OFFLINE);
+    throw unreachable();
   }
   if (response.ok) return response;
 
@@ -44,7 +57,7 @@ async function request(path, { method = 'GET', body, signal } = {}) {
     setToken(null);
     window.dispatchEvent(new Event('smartcold:logged-out'));
   }
-  if (!details) throw new ApiError(response.status, OFFLINE);
+  if (!details) throw unreachable(response.status);
   throw new ApiError(response.status, details.message || 'Request failed', details.fieldErrors);
 }
 

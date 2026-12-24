@@ -31,7 +31,7 @@ SmartCold watches the temperature and humidity of vaccines, medicine, dairy prod
 | Predictions | Python, scikit-learn, FastAPI | `ml-model` |
 | Chatbot | Claude API, called only by the backend | `backend/.../chatbot` |
 | Website | React 19, Vite, Bootstrap, Recharts, Leaflet | `frontend` |
-| Online version | Docker Compose, Caddy (HTTPS) | `deployment` |
+| Online version | Render and Vercel, or your own server with Docker Compose and Caddy (HTTPS) | `render.yaml`, `deployment` |
 
 ## Start it on a Windows computer
 
@@ -46,7 +46,17 @@ No hardware is needed: the simulator pretends to be four ESP32 boards. Type `hel
 
 For AI answers of the chatbot: `ant auth login`, or set `ANTHROPIC_API_KEY`. The `ant` CLI: <https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart>. Without it, the chatbot shows a list of live values.
 
-## Start it on a server
+## Put it online for free
+
+Website on Vercel, backend on Render, database on TiDB Cloud. Your computer can be switched off.
+
+1. `deployment\setup_cloud_database.cmd` creates the tables in the cloud database, with sample data or a copy of your data.
+2. Render: **New > Blueprint**, choose this repository. The file `render.yaml` describes both services.
+3. Vercel: root directory `frontend`, environment variable `VITE_API_URL` = address of the backend. Then deploy again.
+
+All steps for beginners: [deploy-render-vercel.md](documentation/deploy-render-vercel.md).
+
+## Start it on your own server
 
 ```
 cd deployment
@@ -67,7 +77,7 @@ All steps: [phase8-deployment.md](documentation/phase8-deployment.md).
 | 5 IoT | [phase5-iot.md](documentation/phase5-iot.md) |
 | 6 Predictions | [phase6-ml.md](documentation/phase6-ml.md) |
 | 7 Chatbot | [phase7-chatbot.md](documentation/phase7-chatbot.md) |
-| 8 Tests and online version | [phase8-deployment.md](documentation/phase8-deployment.md) |
+| 8 Tests and online version | [phase8-deployment.md](documentation/phase8-deployment.md), [deploy-render-vercel.md](documentation/deploy-render-vercel.md) |
 
 ## Safety
 

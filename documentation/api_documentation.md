@@ -10,6 +10,7 @@ Every request except the three marked "no login" needs the header `Authorization
 
 | Method and address | Who | Purpose |
 |---|---|---|
+| GET `/api/live` | no login | Only says that the server runs. Render uses it |
 | GET `/api/health` | no login | Do the server, the database, MQTT and the prediction service work? `mqtt` is `OFF`, `CONNECTED` or `DISCONNECTED`. `predictions` is `UP`, `DOWN` or `UNKNOWN`. Status 503 when the database is down |
 | POST `/api/auth/register` | no login | Create a PENDING account: `fullName`, `email`, `password` |
 | POST `/api/auth/login` | no login | Send `email`, `password`; receive `token`. After 10 wrong passwords: 429 for 15 minutes |

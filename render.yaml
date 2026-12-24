@@ -1,0 +1,67 @@
+# Blueprint for Render: creates both online services with one click.
+# Guide for beginners: documentation/deploy-render-vercel.md
+#
+# There are no passwords in this file. "generateValue" lets Render invent one,
+# "sync: false" lets Render ask you for the value.
+
+services:
+  - type: web
+    name: smartcold-predictions
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: ml-model
+    healthCheckPath: /health
+    envVars:
+      - key: SMARTCOLD_ML_KEY
+        generateValue: true
+
+  - type: web
+    name: smartcold-backend
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deployment/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/live
+    buildFilter:
+      paths:
+        - backend/**
+        - iot/**
+        - deployment/render/**
+    envVars:
+      # You type these four when you create the Blueprint
+      - key: SMARTCOLD_DB_URL
+        sync: false
+      - key: SMARTCOLD_DB_USER
+        sync: false
+      - key: SMARTCOLD_DB_PASSWORD
+        sync: false
+      - key: SMARTCOLD_ALLOWED_ORIGINS       # address of the website, for example https://smartcold.vercel.app
+        sync: false
+
+      # Render invents these two
+      - key: SMARTCOLD_JWT_SECRET
+        generateValue: true
+      - key: SMARTCOLD_DEMO_PASSWORD         # first password of the sample users
+        generateValue: true
+
+      # Connection to the prediction service
+      - key: SMARTCOLD_ML_URL
+        fromService: { type: web, name: smartcold-predictions, envVarKey: RENDER_EXTERNAL_URL }
+      - key: SMARTCOLD_ML_KEY
+        fromService: { type: web, name: smartcold-predictions, envVarKey: SMARTCOLD_ML_KEY }
+      - key: SMARTCOLD_ML_TIMEOUT_SECONDS    # the free service needs time to wake up
+        value: 90
+
+      # A cloud database is further away and closes old connections
+      - key: SMARTCOLD_DB_TIMEOUT_MS
+        value: 20000
+      - key: SMARTCOLD_DB_POOL_SIZE
+        value: 5
+      - key: SMARTCOLD_DB_MAX_LIFETIME_MS
+        value: 300000
+
+      # Cloudflare, in front of Render, always writes the real address of the visitor in this header
+      - key: SMARTCOLD_CLIENT_ADDRESS_HEADER
+        value: CF-Connecting-IP

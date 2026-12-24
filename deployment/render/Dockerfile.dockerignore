@@ -1,0 +1,10 @@
+# Only these folders go into the container
+*
+!backend/pom.xml
+!backend/src
+!iot
+!deployment/render/start.sh
+iot/private
+iot/esp32_code/smartcold_esp32/secrets.h
+**/__pycache__
+**/*.cmd

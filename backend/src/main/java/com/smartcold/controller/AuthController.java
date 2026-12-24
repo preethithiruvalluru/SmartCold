@@ -1,5 +1,6 @@
 package com.smartcold.controller;
 
+import com.smartcold.config.SmartColdProperties;
 import com.smartcold.dto.AuthDtos.*;
 import com.smartcold.dto.UserDtos.UserResponse;
 import com.smartcold.exception.ApiException;
@@ -18,6 +19,7 @@ public class AuthController {
 
     private final AuthService auth;
     private final LoginLimiter limiter;
+    private final SmartColdProperties properties;
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
@@ -28,7 +30,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
-        String address = http.getRemoteAddr();
+        String address = addressOf(http);
         limiter.check(address, request.email());
         try {
             LoginResponse response = auth.login(request);
@@ -40,6 +42,13 @@ public class AuthController {
             }
             throw e;
         }
+    }
+
+    /** Behind a proxy, all visitors come from the address of the proxy. Then a header has the real one. */
+    private String addressOf(HttpServletRequest http) {
+        String header = properties.clientAddressHeader();
+        String real = header == null || header.isBlank() ? null : http.getHeader(header);
+        return real == null || real.isBlank() ? http.getRemoteAddr() : real.strip();
     }
 
     @GetMapping("/me")

@@ -21,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class DemoPasswordInitializer implements ApplicationRunner {
 
     private static final String NOT_SET = "NOT_SET";
+    private static final int MIN_LENGTH = 8;
+    private static final int MAX_LENGTH = 72;
 
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
@@ -37,7 +39,7 @@ public class DemoPasswordInitializer implements ApplicationRunner {
         if (password == null || password.isBlank()) {
             password = askTwice(System.console());
         }
-        if (password.length() < 8 || password.length() > 72) {
+        if (!hasGoodLength(password.length())) {
             log.warn("Demo users still have no password. Restart and choose one with 8 to 72 characters.");
             return;
         }
@@ -46,13 +48,21 @@ public class DemoPasswordInitializer implements ApplicationRunner {
         log.info("Password set for {} demo users", waiting.size());
     }
 
+    private static boolean hasGoodLength(int length) {
+        return length >= MIN_LENGTH && length <= MAX_LENGTH;
+    }
+
     /** Asks for the password two times, so a typing mistake cannot lock you out. */
     private static String askTwice(Console console) {
-        for (int attempt = 0; console != null && attempt < 3; attempt++) {
+        for (int attempt = 0; console != null && attempt < 5; attempt++) {
             char[] first = console.readPassword(
                     "Choose a password for the demo users (8 or more characters, Enter to skip): ");
             if (first == null || first.length == 0) {
                 return "";
+            }
+            if (!hasGoodLength(first.length)) {
+                console.printf("This password has %d characters. It needs 8 to 72. Try again.%n", first.length);
+                continue;
             }
             char[] second = console.readPassword("Type it again: ");
             if (Arrays.equals(first, second)) {

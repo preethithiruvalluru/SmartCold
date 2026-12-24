@@ -21,16 +21,22 @@ import org.springframework.web.client.RestClientException;
 public class MlClient {
 
     private static final String NOT_RUNNING =
-            "The prediction service does not answer. Check that ml-model\\run_ml.cmd is running.";
+            "The prediction service does not answer. Online it may be starting: try again in a minute. "
+            + "On your own computer, check that ml-model\\run_ml.cmd is running.";
 
     private final RestClient http;
     private volatile String state = "UNKNOWN";
 
     public MlClient(SmartColdProperties properties) {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
-                .version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(3)).build());
-        factory.setReadTimeout(Duration.ofSeconds(20));
-        this.http = RestClient.builder().baseUrl(properties.ml().url()).requestFactory(factory).build();
+                .version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(5)).build());
+        factory.setReadTimeout(Duration.ofSeconds(properties.ml().timeoutSeconds()));
+        RestClient.Builder builder = RestClient.builder().baseUrl(properties.ml().url()).requestFactory(factory);
+        String key = properties.ml().key();
+        if (key != null && !key.isBlank()) {
+            builder.defaultHeader("X-SmartCold-Key", key);
+        }
+        this.http = builder.build();
     }
 
     /** UP, DOWN, or UNKNOWN before the first request. */
@@ -57,7 +63,7 @@ public class MlClient {
             }
             state = "UP";
             return answer;
-        } catch (RestClientException e) {
+        } catch (RestClientException | IllegalArgumentException e) { // the second one: the address in the settings is wrong
             if (!"DOWN".equals(state)) {
                 log.warn("Prediction service: {}", String.valueOf(e.getMessage()).lines().findFirst().orElse(""));
             }

@@ -3,10 +3,12 @@
   python -m uvicorn api:app --port 8090        then open http://127.0.0.1:8090/docs
 """
 import json
+import os
+import secrets
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
 
@@ -48,12 +50,19 @@ app = FastAPI(title="SmartCold spoilage risk", version="1.0",
 model = SpoilageModel()
 
 
+def check_key(x_smartcold_key: Annotated[str, Header()] = ""):
+    """Online, everybody can reach this service. With SMARTCOLD_ML_KEY set, only our backend gets answers."""
+    key = os.environ.get("SMARTCOLD_ML_KEY", "")
+    if key and not secrets.compare_digest(x_smartcold_key.encode(), key.encode()):
+        raise HTTPException(401, "Wrong or missing key")
+
+
 @app.get("/health")
 def health():
     return {"status": "UP", "modelVersion": model.version}
 
 
-@app.post("/predict")
+@app.post("/predict", dependencies=[Depends(check_key)])
 def predict(r: PredictionRequest):
     try:
         return model.predict(r.category, r.min_temp_c, r.max_temp_c, r.storage_hours, r.temperatures,
@@ -63,7 +72,7 @@ def predict(r: PredictionRequest):
         raise HTTPException(422, str(e)) from e
 
 
-@app.get("/model")
+@app.get("/model", dependencies=[Depends(check_key)])
 def model_info():
     """How the model was trained and tested. The website shows it."""
     return json.loads(RESULT_FILE.read_text(encoding="utf-8"))

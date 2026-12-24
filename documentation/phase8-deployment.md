@@ -4,7 +4,7 @@
 
 - **Part A:** test the complete system on your laptop. This is also a good order for your presentation.
 - **Part B:** automatic tests on GitHub after every change.
-- **Part C:** put SmartCold on a server on the internet, with HTTPS.
+- **Part C:** put SmartCold on your own server on the internet, with HTTPS. The free way without a server is in [deploy-render-vercel.md](deploy-render-vercel.md).
 - **Part D:** connect a real ESP32 to the online version.
 
 You can do your project presentation with Part A alone. Parts C and D are optional.

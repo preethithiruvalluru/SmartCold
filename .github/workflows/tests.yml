@@ -62,3 +62,43 @@ jobs:
           python3 smoke_test.py http://localhost:8000 --demo
       - if: failure()
         run: docker compose --profile demo ps -a && docker compose --profile demo logs --tail 80
+
+  online-version:
+    # The free online version: Render (512 MB memory, a tenth of a processor), TiDB database, website at another address
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Prepare a TiDB database with the setup script
+        working-directory: deployment
+        run: |
+          docker run -d --name tidb --network host pingcap/tidb:v8.5.8
+          for i in $(seq 60); do mysql -h 127.0.0.1 -P 4000 -u root -e "SELECT 1" > /dev/null 2>&1 && break; sleep 2; done
+          export CLOUD_DB_ADMIN_PASSWORD=$(openssl rand -hex 16)
+          mysql -h 127.0.0.1 -P 4000 -u root -e "CREATE USER 'abc123.root'@'%' IDENTIFIED BY '$CLOUD_DB_ADMIN_PASSWORD'; GRANT ALL PRIVILEGES ON *.* TO 'abc123.root'@'%' WITH GRANT OPTION;"
+          python3 setup_cloud_database.py --host 127.0.0.1 --port 4000 --user abc123.root --no-tls --data sample
+      - name: Build the containers and the website
+        run: |
+          docker build -t predictions ml-model
+          docker build -t backend -f deployment/render/Dockerfile .
+          cd frontend && npm ci && VITE_API_URL=http://localhost:10000 npm run build
+      - name: Start everything with the limits of the free plan
+        run: |
+          export SMARTCOLD_ML_KEY=$(openssl rand -hex 24) SMARTCOLD_JWT_SECRET=$(openssl rand -base64 32) SMARTCOLD_DEMO_PASSWORD=$(openssl rand -base64 32)
+          echo "::add-mask::$SMARTCOLD_DEMO_PASSWORD"
+          echo "DEMO_PASSWORD=$SMARTCOLD_DEMO_PASSWORD" >> "$GITHUB_ENV"
+          LIMITS="--network host --memory 512m --memory-swap 512m --cpus 0.1"
+          docker run -d --name predictions $LIMITS -e PORT=8090 -e SMARTCOLD_ML_KEY predictions
+          docker run -d --name backend $LIMITS --env-file deployment/.env.render -e PORT=10000 \
+            -e SMARTCOLD_ALLOWED_ORIGINS=http://localhost:5199 -e SMARTCOLD_ML_URL=http://127.0.0.1:8090 \
+            -e SMARTCOLD_ML_KEY -e SMARTCOLD_JWT_SECRET -e SMARTCOLD_DEMO_PASSWORD -e SMARTCOLD_ML_TIMEOUT_SECONDS=90 \
+            -e SMARTCOLD_DB_TIMEOUT_MS=20000 -e SMARTCOLD_DB_POOL_SIZE=5 -e SMARTCOLD_DB_MAX_LIFETIME_MS=300000 backend
+          cd frontend && (nohup npx vite preview --port 5199 --strictPort > /tmp/website.log 2>&1 &)
+      - run: python3 deployment/smoke_test.py http://localhost:5199 --api http://localhost:10000 --demo
+      - name: Start time and memory
+        if: always()
+        run: docker logs backend 2>&1 | grep "Started Smart"; docker stats --no-stream; docker inspect backend predictions --format '{{.Name}} restarts {{.RestartCount}}, out of memory {{.State.OOMKilled}}'
+      - if: failure()
+        run: docker logs --tail 80 backend; docker logs --tail 40 predictions; cat /tmp/website.log
